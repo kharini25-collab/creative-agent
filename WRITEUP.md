@@ -12,6 +12,6 @@
 - 4 MB uploads: fits serverless request limits.
 - No rate limiting or login: anyone with the live link spends my fal credit, so I keep the balance small.
 
-**What I tested.** (Fill in after testing.)
+**What I tested.** **What I tested.** The app runs locally, and its errors showed on screen (invalid key, missing permission, locked account). I could not test image or video generation because my fal account is locked (balance $0). Editing, uploads and the agent's questions are also untested against fal.
 
 **AI tools.** Built with Claude; I reviewed and tested the code.
