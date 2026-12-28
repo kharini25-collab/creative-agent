@@ -2,10 +2,10 @@
 import { useEffect, useRef, useState } from "react";
 
 type Attach = { url?: string; kind?: string; artifact?: string };
-type Turn = { key: string; prompt: string; attach?: Attach; snap?: any; error?: string };
+type Turn = { key: string; model?: string; prompt: string; attach?: Attach; snap?: any; error?: string };
 type Chat = { id: string; conversation?: string; turns: Turn[] };
 
-const examples = ["A product photo of a blue ceramic mug on linen", "A 5 second video of paper boats on a rainy street", "Help me make a poster for a college music night"];
+const examples = ["A product photo of a blue ceramic mug on linen", "An illustration of paper boats on a rainy street", "Help me make a poster for a college music night"];
 const working = (t: Turn) => (t.snap ? !["finished", "waiting_for_input"].includes(t.snap.phase) : !t.error);
 
 async function call(body: object | FormData) {
@@ -23,6 +23,7 @@ export default function Page() {
   const [link, setLink] = useState("");
   const [attach, setAttach] = useState<Attach>();
   const [note, setNote] = useState("");
+  const [model, setModel] = useState("fal-ai/flux/schnell");
   const loaded = useRef(false);
   const chat = chats.find((c) => c.id === current);
   const last = chat?.turns.at(-1);
@@ -64,9 +65,9 @@ export default function Page() {
   function send() {
     if (!text.trim() || busy) return;
     const url = link.trim();
-    const linked: Attach | undefined = /\.(png|jpe?g|webp)(\?|$)/i.test(url) ? { url, kind: "image" } : /\.(mp4|mov|webm)(\?|$)/i.test(url) ? { url, kind: "video" } : undefined;
+    const linked: Attach | undefined = /\.(png|jpe?g|webp)(\?|$)/i.test(url) ? { url, kind: "image" } : undefined;
     const prompt = url && !linked && !attach ? `${text}\n${url}` : text;
-    const turn: Turn = { key: crypto.randomUUID(), prompt, attach: attach ?? linked };
+    const turn: Turn = { key: crypto.randomUUID(), model, prompt, attach: attach ?? linked };
     const id = chat?.id ?? crypto.randomUUID();
     setChats((all) => chat ? all.map((c) => (c.id === id ? { ...c, turns: [...c.turns, turn] } : c)) : [{ id, turns: [turn] }, ...all]);
     setCurrent(id); setText(""); setLink(""); setAttach(undefined);
@@ -94,7 +95,7 @@ export default function Page() {
         <div className="thread">
           {!chat && (<div>
             <h1>What do you want to make?</h1>
-            <p>Describe an image or video. You can attach your own to edit.</p>
+            <p>Describe an image. You can attach your own to edit. You approve each generation before it runs.</p>
             {examples.map((x) => (<p key={x}><button onClick={() => setText(x)}>{x}</button></p>))}
           </div>)}
           {chat?.turns.map((t) => (
@@ -115,7 +116,7 @@ export default function Page() {
                 catch (e: any) { patch(chat.id, t.key, { error: e.message }); }
               }} />))}
               {working(t) && (<div className="row">
-                <span role="status">Working… videos can take a few minutes.</span>
+                <span role="status">Working… this can take a minute.</span>
                 {t.snap && <button onClick={() => call({ action: "cancel", id: t.snap.id }).then((snap) => patch(chat.id, t.key, { snap })).catch((e) => patch(chat.id, t.key, { error: e.message }))}>Cancel</button>}
               </div>)}
               {(t.error || t.snap?.error) && <p className="error">{t.error || t.snap.error}</p>}
@@ -135,8 +136,11 @@ export default function Page() {
             <button className="primary" disabled={busy || !text.trim() || note === "Uploading…"} onClick={send}>Send</button>
           </div>
           <div className="row">
-            <input type="file" accept="image/*,video/*" aria-label="Attach a file" onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
-            <input className="grow" placeholder="or paste an image or video link" value={link} onChange={(e) => setLink(e.target.value)} />
+            <select aria-label="Image model" value={model} onChange={(e) => setModel(e.target.value)}>
+              {["fal-ai/flux/schnell", "fal-ai/flux/dev", "google/nano-banana-2.1", "openai/gpt-image-2"].map((m) => (<option key={m}>{m}</option>))}
+            </select>
+            <input type="file" accept="image/*" aria-label="Attach a file" onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
+            <input className="grow" placeholder="or paste an image link" value={link} onChange={(e) => setLink(e.target.value)} />
           </div>
         </div>
       </main>
